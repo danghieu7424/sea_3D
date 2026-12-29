@@ -260,6 +260,7 @@ vec3 tint=clamp(SSC/vec3(.039,.369,.62),0.,2.5)*U3.x;
 vec3 deep=mix(vec3(.02,.36,.56),vec3(.2,.72,.8),smoothstep(.2,1.,f))*tint;
 vec3 bed=vec3(.74,.62,.42)*(.86+.28*texture(Q,uv*5.).r)*caus(uv,z*.45)*1.15;
 bed*=mix(vec3(1),vec3(.2,.32,.48),oshade(p.xz+sunOff()*(z+.03))*smoothstep(.02,.08,z));
+bed*=1.-SV*U5.z*rings(p.xz+sunOff()*(z+.03)).x*U4.y*smoothstep(.02,.08,z);
 float th=t*(1.6-U2.z);
 vec3 see=bed*exp(-(th+z*.6+.25)*SAB*.38);
 c=mix(deep,see,hit*exp(-th*U2.w*.55)*(1.-.55*f*f));vec3 fc;float tm=hit>.5?t:6.,tf=fishHit(X,rd,tm,fc);
