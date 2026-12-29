@@ -24,7 +24,7 @@ h3{font-size:14px;margin:10px 0 6px;border-top:1px solid #56616d;padding-top:8px
 @media(max-width:700px){#pn{left:0;width:auto;top:52%;padding-top:4px}}
 </style></head><body><canvas id="c"></canvas><div id="fps"></div><div id="bh" hidden></div>
 <button id="tg">Bảng điều khiển</button><div id="pn"></div>
-<div id="ui"><button data-t="0" aria-pressed="true">Xoay</button><button data-t="1">Đổ nước</button><button data-t="2">Đào cát</button><button data-t="3">Đắp cát</button><button data-t="4">Khuấy</button><select id="mp" aria-label="Địa hình"><option value="0">Đảo cát</option><option value="1">Bờ biển</option><option value="2">Đảo vòng</option><option value="3">Quần đảo</option><option value="4">Cửa sông</option></select><button id="rs">Làm lại</button>
+<div id="ui"><button data-t="0" aria-pressed="true">Xoay</button><button data-t="1">Đổ nước</button><button data-t="2">Đào cát</button><button data-t="3">Đắp cát</button><button data-t="4">Khuấy</button><select id="mp" aria-label="Địa hình"><option value="0">Đảo cát</option><option value="1">Bờ biển</option><option value="2">Đảo vòng</option><option value="3">Quần đảo</option><option value="4">Cửa sông</option></select><button id="sl" aria-pressed="true">Thuyền chạy</button><button id="rs">Làm lại</button>
 </div>
 <script>
 const cv=document.getElementById('c'),gl=cv.getContext('webgl2',{antialias:devicePixelRatio<2,powerPreference:'high-performance'});
@@ -32,7 +32,7 @@ if(!gl)document.getElementById('fps').textContent='Trình duyệt này không h�
 const weak=(navigator.hardwareConcurrency||4)<=4,N=weak?96:128,M=N*N,S=10,DX=S/N,DT=1/120;
 const C={},CF=[
 ['Sound'],['snd','Sea Sound',0],['vol','Sea Volume',.5,0,1,.05],
-['Simulation'],['ts','Time Scale',1,0,2,.1],['gr','Gravity',9.8,1,20,.1],['dp','Damping',.15,0,2,.05],['adv','Advection',1,0,1,.05],['ev','Evaporation',0,0,1,.01],['dry','Sand Drying',.05,0,.5,.01],
+['Simulation'],['wk','Boat Wave',1,0,3,.05],['bs','Boat Speed',2.2,.5,3.5,.1],['ts','Time Scale',1,0,2,.1],['gr','Gravity',9.8,1,20,.1],['dp','Damping',.15,0,2,.05],['adv','Advection',1,0,1,.05],['ev','Evaporation',0,0,1,.01],['dry','Sand Drying',.05,0,.5,.01],
 ['wv','Wave Height',.05,0,.4,.01],['sho','Shoaling',1,0,1.5,.1],
 ['Wind & Time'],['wsd','Wind Speed',5,1,12,.5],['wdr','Wind Direction',0,-60,60,5],['tod','Time of Day',10,0,24,.1],['dcy','Day Speed',.1,0,2,.1],
 
@@ -314,7 +314,7 @@ FS.set([f.x,h[k]>.18?f.y:-9,f.z,f.r],i*4);FQ.set([Math.sin(f.ph)*.3,f.sz,f.c,0],
 for(let i=0;i<cs.length;i+=9){cs[i]*=1.25;cs[i+1]*=1.15;cs[i+2]*=1.25}const castle=vao(cs,[3,3,3]),M3=[lg,bt,bl].map(a=>vao(a,[3,3,3]));
 const fl0=[[-2.1,2.2,1.1,0],[-.6,2.6,.9,0],[2.3,1.4,1.7,0],[.8,3.2,-.3,1],[.3,-2.5,0,2]];let fl;
 const fl1=[[-3.3,2,1.1,0],[-.8,3.5,.9,0],[3.4,1.2,1.7,0],[1.9,3.1,-.3,1],[.3,-3.4,0,2]];
-const objs=()=>fl=(MAP==1?fl0:fl1).map(([x,z,r,t])=>{if(MAP!=1)[x,z]=wetSpot(x,z);return{x,z,r,t,vx:0,vz:0,y:0,vy:0,p:0,q:0}});
+const objs=()=>fl=(MAP==1?fl0:fl1).map(([x,z,r,t])=>{if(MAP!=1)[x,z]=wetSpot(x,z);if(t==1&&MAP!=1&&MAP!=4)r=Math.atan2(-x,-z);return{x,z,r,t,vx:0,vz:0,y:0,vy:0,p:0,q:0}});
 const cell=(x,z)=>{const i=Math.max(0,Math.min(N-1,(x/S+.5)*(N-1)|0)),j=Math.max(0,Math.min(N-1,(z/S+.5)*(N-1)|0));return j*N+i};
 function tex(n,fmt,type,data){const t=gl.createTexture();gl.activeTexture(33984+n);gl.bindTexture(3553,t);gl.texImage2D(3553,0,fmt,n?256:N,n?256:N,0,6408,type,data);
 gl.texParameteri(3553,10241,n?9987:9729);for(const p of[10242,10243])gl.texParameteri(3553,p,n?10497:33071);if(n)gl.generateMipmap(3553)}
@@ -367,13 +367,33 @@ rs.onclick=()=>{reset();objs();placeFish()};
 function placeFish(){fs.forEach((f,i)=>[f.x,f.z]=wetSpot(-3.6+i*1.2,2.8+(i%3)*.7))}
 mp.onchange=()=>{MAP=+mp.value;rs.onclick()};
 function floats(dt){for(const o of fl){const k=cell(o.x,o.z),wetk=h[k]>.03;
-if(wetk){o.vx+=(u[k]-o.vx)*dt*2;o.vz+=(w[k]-o.vz)*dt*2}else{o.vx*=.85;o.vz*=.85}
-o.x=Math.max(-4.6,Math.min(4.6,o.x+o.vx*dt));o.z=Math.max(-4.6,Math.min(4.6,o.z+o.vz*dt));o.r+=(o.vx-o.vz)*dt*.25;
+const sailing=sailOn&&o.t==1&&h[k]>.1;if(sailing)steer(o,dt);
+else if(wetk){o.vx+=(u[k]-o.vx)*dt*2;o.vz+=(w[k]-o.vz)*dt*2}else{o.vx*=.85;o.vz*=.85}
+o.x=Math.max(-4.6,Math.min(4.6,o.x+o.vx*dt));o.z=Math.max(-4.6,Math.min(4.6,o.z+o.vz*dt));if(!sailing)o.r+=(o.vx-o.vz)*dt*.25;
 const l=o.t==0?.36:o.t==1?.28:.13,m=o.t==0?.09:.14,c=Math.cos(o.r),s=Math.sin(o.r),at=(dx,dz)=>{const n=cell(o.x+dx,o.z+dz);return b[n]+h[n]};
 const dp=(dx,dz)=>h[cell(o.x+dx,o.z+dz)],deep=Math.min(h[k],dp(c*l,-s*l),dp(-c*l,s*l));o.fw=(o.fw||0)+(sm(.045,.09,deep)-(o.fw||0))*Math.min(1,dt*6);
 const f=at(c*l,-s*l),r=at(-c*l,s*l),R=at(s*m,c*m),L2=at(-s*m,-c*m),y=(f+r+R+L2)/4+(wetk?.045:.08);
 o.vy=(o.vy+(y-o.y)*70*dt)*Math.exp(-7*dt);o.y+=o.vy*dt;const e=Math.min(1,dt*7);
 o.p+=(Math.max(-.35,Math.min(.35,Math.atan((f-r)/(2*l))))-o.p)*e;o.q+=(Math.max(-.35,Math.min(.35,Math.atan((L2-R)/(2*m))*(o.t==0?.3:1)))-o.q)*e}}
+let sailOn=true;sl.onclick=()=>{sailOn=!sailOn;sl.setAttribute('aria-pressed',sailOn)};
+// lái thuyền: vòng quanh đảo (hoặc lang thang), thấy cạn hay gần thành bể thì quay ra
+function steer(o,dt){const depth=a=>{const x=o.x+Math.cos(o.r+a)*1.4,z=o.z-Math.sin(o.r+a)*1.4;return Math.abs(x)>4.3||Math.abs(z)>4.3?0:h[cell(x,z)]};
+let turn=Math.sin(T*.37)*.5;
+if(MAP==0||MAP==2||MAP==3){const rad=Math.hypot(o.x,o.z),want=Math.atan2(-o.x,-o.z)+Math.max(-1,Math.min(1,(rad-3.3)*.8));
+turn=Math.atan2(Math.sin(want-o.r),Math.cos(want-o.r))*1.2}
+if(depth(0)<.25||depth(.45)<.12||depth(-.45)<.12)turn=depth(.9)>depth(-.9)?2.4:-2.4;
+o.r+=Math.max(-2.4,Math.min(2.4,turn))*dt;const sp=C.bs*(depth(0)<.12?.25:1),e=Math.min(1,dt*3);
+o.vx+=(Math.cos(o.r)*sp-o.vx)*e;o.vz+=(-Math.sin(o.r)*sp-o.vz)*e}
+// mũi thuyền dồn nước: mỗi bước chuyển nước dưới thân lên trước mũi (giữ nguyên tổng lượng), sóng do mô phỏng tự sinh
+function wake(){if(!sailOn)return;for(const o of fl){if(o.t!=1)continue;const sp=Math.hypot(o.vx,o.vz);if(sp<.15||h[cell(o.x,o.z)]<.1)continue;
+const c=Math.cos(o.r),s=-Math.sin(o.r),n=cell(o.x,o.z),ci=n%N,cj=n/N|0,r=Math.ceil(.7/DX),up=[],dn=[];let su=0,sd=0;
+for(let j=Math.max(0,cj-r);j<=Math.min(N-1,cj+r);j++)for(let i=Math.max(0,ci-r);i<=Math.min(N-1,ci+r);i++){const k=j*N+i,dx=(i+.5)/(N-1)*S-S/2-o.x,dz=(j+.5)/(N-1)*S-S/2-o.z,a=dx*c+dz*s,q=dz*c-dx*s;
+if(h[k]<.05)continue;
+const m=Math.exp(-((a-.42)**2/.018+q*q/.025)),l=Math.exp(-(a*a/.04+q*q/.014));
+if(m>.02){up.push([k,m]);su+=m}if(l>.02){dn.push([k,l]);sd+=l}}
+if(!su||!sd)continue;let got=0;const A=.016*C.wk*Math.min(2,(sp/2.2)**2);
+for(const[k,l]of dn){const v=Math.min(h[k]*.2,A*l*su/sd);h[k]-=v;got+=v}
+for(const[k,m]of up)h[k]+=got*m/su}}
 const G=new Float32Array(20);
 let SK;const mixv=(a,c,t)=>a.map((v,i)=>v+(c[i]-v)*t);
 function sky(){const a=(C.tod-6)/12*Math.PI,el=Math.sin(a),day=sm(.08,.6,el),dusk=sm(-.25,.05,el)*(1-day),moon=el<0?a-Math.PI:a;
@@ -386,7 +406,7 @@ gl.uniform4f(p.u('U1'),C.sca,C.rf,C.rg,C.rp);gl.uniform4f(p.u('U2'),C.rs,C.so,C.
 let last=0,acc=0,ft=16,n=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||DT);last=now;acc+=dt*C.ts;amp=C.wv;PW+=dt*C.wsp*C.ts;PC+=dt*C.csp*C.ts;
 if(gain)gain.gain.value+=((C.snd?C.vol*(.35+.3*Math.max(0,Math.sin(T*1.8-1))+amp*2):0)-gain.gain.value)*.05;
-for(let s=0;acc>=DT&&s<8;s++){brush();step();aerate();acc-=DT}if(acc>DT)acc=0;floats(dt);swim(dt*C.ts);
+for(let s=0;acc>=DT&&s<8;s++){brush();wake();step();aerate();acc-=DT}if(acc>DT)acc=0;floats(dt);swim(dt*C.ts);
 ft+=(dt*1000-ft)*.05;if(++n%90==0){if(ft>28&&scale>1)scale=Math.max(1,scale*.85);else if(ft<17.5&&scale<maxS)scale=Math.min(maxS,scale*1.08);document.getElementById('fps').textContent=Math.round(1000/ft)+' FPS'}
 for(let k=0;k<M;k++){px[k*4]=b[k];px[k*4+1]=h[k];px[k*4+2]=foam[k];px[k*4+3]=wet[k]}
 gl.activeTexture(33984);gl.texSubImage2D(3553,0,0,0,N,N,6408,5126,px);
