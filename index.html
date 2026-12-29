@@ -8,9 +8,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 #ui{position:fixed;left:0;right:0;bottom:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#27303ae6;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
 button{font:inherit;color:#fff;background:#414d5b;border:0;border-radius:6px;padding:9px 12px}
 button[aria-pressed=true]{background:#1878b0}
-#mp{font:inherit;color:#fff;background:#414d5b;border:0;border-radius:6px;padding:8px}
+#mp,#gq{font:inherit;color:#fff;background:#414d5b;border:0;border-radius:6px;padding:8px}
 label{display:flex;gap:4px;align-items:center}input{width:90px}
-#bh{position:fixed;top:calc(28px + env(safe-area-inset-top));left:10px;max-width:60vw;font-size:12px;background:#27303ab3;padding:5px 8px;border-radius:6px;pointer-events:none}
+#bh{position:fixed;top:calc(28px + env(safe-area-inset-top));left:10px;max-width:60vw;font-size:12px;background:#27303ab3;padding:5px 8px;border-radius:6px;}#bh label{display:flex;gap:6px;align-items:center}#bh input{width:110px}#bh label span{min-width:34px}
 #fps{position:fixed;top:calc(6px + env(safe-area-inset-top));left:10px;font-size:12px}
 #tg{position:fixed;top:calc(6px + env(safe-area-inset-top));right:8px;z-index:3}
 #pn{position:fixed;z-index:2;top:0;right:0;bottom:0;width:300px;overflow:auto;overscroll-behavior:contain;background:#272f38;padding:calc(50px + env(safe-area-inset-top)) 10px 16px;font-size:12px;display:none}
@@ -22,26 +22,26 @@ h3{font-size:14px;margin:10px 0 6px;border-top:1px solid #56616d;padding-top:8px
 .r button{padding:2px;background:none;color:#e5c15a}
 .v{display:flex;gap:5px}.v input{width:33%;min-width:0}
 @media(max-width:700px){#pn{left:0;width:auto;top:52%;padding-top:4px}}
-</style></head><body><canvas id="c"></canvas><div id="fps"></div><div id="bh" hidden></div>
+</style></head><body><canvas id="c"></canvas><div id="fps"></div><div id="bh" hidden><label>Bán kính <input id="brR" type="range" min=".15" max="1.6" step=".01"><span id="brRv"></span></label><label>Tập trung <input id="brF" type="range" min="0" max="1" step=".01"><span id="brFv"></span></label></div>
 <button id="tg">Bảng điều khiển</button><div id="pn"></div>
-<div id="ui"><button data-t="0" aria-pressed="true">Xoay</button><button data-t="1">Đổ nước</button><button data-t="2">Đào cát</button><button data-t="3">Đắp cát</button><button data-t="4">Khuấy</button><select id="mp" aria-label="Địa hình"><option value="0">Đảo cát</option><option value="1">Bờ biển</option><option value="2">Đảo vòng</option><option value="3">Quần đảo</option><option value="4">Cửa sông</option></select><button id="sl" aria-pressed="true">Thuyền chạy</button><button id="rs">Làm lại</button>
+<div id="ui"><button data-t="0" aria-pressed="true">Xoay</button><button data-t="1">Đổ nước</button><button data-t="2">Đào cát</button><button data-t="3">Đắp cát</button><button data-t="4">Khuấy</button><select id="mp" aria-label="Địa hình"><option value="0">Đảo cát</option><option value="1">Bờ biển</option><option value="2">Đảo vòng</option><option value="3">Quần đảo</option><option value="4">Cửa sông</option></select><button id="sl" aria-pressed="true">Thuyền chạy</button><select id="gq" aria-label="Đồ hoạ"><option value="0">Đồ hoạ: tự động</option><option value="1">Đồ hoạ: thấp</option><option value="2">Đồ hoạ: cao</option></select><button id="rs">Làm lại</button>
 </div>
 <script>
 const cv=document.getElementById('c'),gl=cv.getContext('webgl2',{antialias:devicePixelRatio<2,powerPreference:'high-performance'});
 if(!gl)document.getElementById('fps').textContent='Trình duyệt này không hỗ trợ WebGL2.';
 const weak=(navigator.hardwareConcurrency||4)<=4,N=weak?96:128,M=N*N,S=10,DX=S/N,DT=1/120;
 const C={},CF=[
-['Sound'],['snd','Sea Sound',1],['vol','Sea Volume',.1,0,1,.05],
-['Simulation'],['wk','Boat Wave',1,0,3,.05],['bs','Boat Speed',2.2,.5,3.5,.1],['ts','Time Scale',1,0,2,.1],['gr','Gravity',9.8,1,20,.1],['dp','Damping',.15,0,2,.05],['adv','Advection',1,0,1,.05],['ev','Evaporation',0,0,1,.01],['dry','Sand Drying',.05,0,.5,.01],
-['wv','Wave Height',.05,0,.4,.01],['sho','Shoaling',1,0,1.5,.1],
-['Wind & Time'],['wsd','Wind Speed',5,1,12,.5],['wdr','Wind Direction',0,-60,60,5],['tod','Time of Day',10,0,24,.1],['dcy','Day Speed',.1,0,2,.1],
+['Âm thanh'],['snd','Tiếng biển',1],['vol','Âm lượng',.1,0,1,.05],
+['Mô phỏng'],['wk','Sóng thuyền',1,0,3,.05],['bs','Tốc độ thuyền',2.2,.5,3.5,.1],['ts','Tốc độ thời gian',1,0,2,.1],['gr','Trọng lực',9.8,1,20,.1],['dp','Giảm chấn',.15,0,2,.05],['adv','Đối lưu',1,0,1,.05],['ev','Bay hơi',0,0,1,.01],['dry','Cát khô dần',.05,0,.5,.01],
+['wv','Độ cao sóng',.05,0,.4,.01],['sho','Sóng dâng gần bờ',1,0,1.5,.1],
+['Gió và thời gian'],['wsd','Tốc độ gió',5,1,12,.5],['wdr','Hướng gió',0,-60,60,5],['tod','Giờ trong ngày',10,0,24,.1],['dcy','Tốc độ ngày đêm',.1,0,2,.1],
 
-['Water'],'Color',['ab','Absorption',[2.6,.75,.42]],['sc','Scattering Color','#153c6a'],['sca','Scattering',.07,0,1.5,.01],
-'Surface',['rf','Refraction',.2,0,1,.01],['rg','Roughness',.11,.01,.4,.01],['rp','Ripples',.2,0,.4,.01],['rs','Ripple Scale',1,1,10,.5],['so','Shore Softness',.1,.005,.2,.005],
-'Side',['tr','Transparency',.6,0,1,.05],['sab','Absorption',[2.6,.75,.42]],['ssc','Scattering Color','#0a5e9e'],['ssa','Scattering',.8,0,2,.05],['br','Brightness',1,0,2,.05],['ls','Light Shafts',.25,0,1,.05],
-['Foam'],['fc','Foam Color','#f4f9ff'],['lw','Line Width',.5,.3,2.5,.05],['wsp','Line Speed',1,0,3,.05],['ri','Line Rings',1,0,1,.05],['fsd','Shadow',.4,0,1,.05],
-['Breaking water'],['ae','Aeration',.5,0,2,.05],['cg','Crest Glow',.5,0,2,.05],
-['Caustics'],['cs','Caustic Scale',1,.4,2.5,.05],['csp','Caustic Speed',1,0,3,.05],['ci','Strength',.1,0,2,.05]];
+['Nước'],'Màu',['ab','Hấp thụ',[2.6,.75,.42]],['sc','Màu tán xạ','#153c6a'],['sca','Tán xạ',.07,0,1.5,.01],
+'Mặt nước',['rf','Khúc xạ',.2,0,1,.01],['rg','Độ nhám',.11,.01,.4,.01],['rp','Gợn lăn tăn',.2,0,.4,.01],['rs','Cỡ gợn',1,1,10,.5],['so','Độ mềm mép nước',.1,.005,.2,.005],
+'Mặt cắt',['tr','Độ trong',.6,0,1,.05],['sab','Hấp thụ',[2.6,.75,.42]],['ssc','Màu tán xạ','#0a5e9e'],['ssa','Tán xạ',.8,0,2,.05],['br','Độ sáng',1,0,2,.05],['ls','Vệt nắng',.25,0,1,.05],
+['Bọt'],['fc','Màu bọt','#f4f9ff'],['lw','Độ dày nét',.5,.3,2.5,.05],['wsp','Tốc độ vòng',1,0,3,.05],['ri','Số vòng',1,0,1,.05],['fsd','Bóng đổ',.4,0,1,.05],
+['Sóng vỡ'],['ae','Bọt khí',.5,0,2,.05],['cg','Đỉnh sóng phát sáng',.5,0,2,.05],
+['Lưới sáng đáy'],['cs','Cỡ lưới',1,.4,2.5,.05],['csp','Tốc độ lưới',1,0,3,.05],['ci','Độ mạnh',.1,0,2,.05]];
 {let H='';for(const c of CF){if(typeof c=='string'){H+=`<h4>${c}</h4>`;continue}if(c.length==1){H+=`<h3>${c}</h3>`;continue}
 const[k,n,d,lo,hi,st]=c;C[k]=Array.isArray(d)?[...d]:d;
 if(Array.isArray(d))H+=`<div>${n}</div><div class="v">${d.map((x,i)=>`<input type="number" step=".05" min="0" value="${x}" data-k="${k}" data-i="${i}" aria-label="${n} ${'RGB'[i]}">`).join('')}</div>`;
@@ -280,10 +280,10 @@ c=mix(c,vec3(.72,.89,.91),milk(X.xz/10.+.5)*smoothstep(.35,1.,f)*.7);
 c+=vec3(.06,.45,.38)*smoothstep(.006,.035,y)*f*f*U5.y;
 float top=smoothstep(1.-lw*2.5,1.-lw,f)*step(.01,d/max(f,.01));c=mix(c,vec3(.8,.97,1),top);}
 o=vec4(tone(c),al);}`);
-const obj=prog(COM+`layout(location=0)in vec3 a;layout(location=1)in vec3 m;layout(location=2)in vec3 cl;uniform vec4 O;uniform vec2 TL;out vec3 C;
+const obj=prog(COM+`layout(location=0)in vec3 a;layout(location=1)in vec3 m;layout(location=2)in vec3 cl;uniform vec4 O;uniform vec2 TL;uniform float SQ;out vec3 C;
 void main(){float c=cos(O.w),s=sin(O.w);float a1=cos(TL.x),b1=sin(TL.x),a2=cos(TL.y),b2=sin(TL.y);mat3 R=mat3(c,0,-s,0,1,0,s,0,c)*mat3(a1,b1,0,-b1,a1,0,0,0,1)*mat3(1,0,0,0,a2,b2,0,-b2,a2);vec3 n=R*m;
 C=cl*(AMB*.93+SUN*1.04*max(dot(n,L),0.));
-if(distance(cl,vec3(.75,.1,.08))<.01)C=mix(C,vec3(1.,.5,.32)+.14*abs(m.x),LP.w);gl_Position=P*vec4(R*a+O.xyz,1);}`,
+if(distance(cl,vec3(.75,.1,.08))<.01)C=mix(C,vec3(1.,.5,.32)+.14*abs(m.x),LP.w);vec3 v=a*vec3(1.+SQ*.3,1.-SQ*.78,1.+SQ*.3);gl_Position=P*vec4(R*v+O.xyz,1);}`,
 `precision highp float;in vec3 C;out vec4 o;void main(){o=vec4(C,1);}`);
 const lamp=prog(`uniform mat4 P;uniform vec4 LP;uniform float K;uniform vec3 E;void main(){gl_Position=P*vec4(LP.xyz+normalize(E-LP.xyz)*.09,1);gl_PointSize=min(K/gl_Position.w,200.);}`,
 `uniform vec4 LP;out vec4 o;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;
@@ -365,7 +365,9 @@ ray=(mx,my)=>{const x=(mx/cv.clientWidth*2-1)*asp/F,y=(1-my/cv.clientHeight*2)/F
 let ptr=null,pinch=0;const pts=new Map();
 let hv=null;const BRU=new Float32Array(4),BS=[0,1,2,3,4].map(()=>({R:.45,F:.5}));
 const power=()=>Math.pow(4,2*BS[tool].F-1);
-function showBrush(){const b0=BS[tool];bh.hidden=!tool;bh.textContent=`Bán kính ${b0.R.toFixed(2)}, tập trung ${Math.round(b0.F*100)}%. Lăn chuột: bán kính. Shift + lăn: độ tập trung.`}
+const autoS=maxS;gq.onchange=()=>{maxS=scale=[autoS,Math.min(devicePixelRatio,.75),Math.min(devicePixelRatio,2)][+gq.value];dispatchEvent(new Event('resize'))};
+function showBrush(){const b0=BS[tool];bh.hidden=!tool;brR.value=b0.R;brF.value=b0.F;brRv.textContent=b0.R.toFixed(2);brFv.textContent=Math.round(b0.F*100)+'%'}
+brR.oninput=()=>{BS[tool].R=+brR.value;showBrush()};brF.oninput=()=>{BS[tool].F=+brF.value;showBrush()};
 function pick(e){const d=ray(e.clientX,e.clientY);for(let t=4;t<50;t+=.06){const x=eye[0]+d[0]*t,z=eye[2]+d[2]*t;
 if(Math.abs(x)<5&&Math.abs(z)<5){const k=cell(x,z);if(eye[1]+d[1]*t<b[k]+h[k])return[x,z]}}return null}
 cv.onpointerleave=()=>hv=null;
@@ -382,7 +384,7 @@ const{R}=BS[tool],pw=power(),gain_=(1+pw)/2,c=cell(q[0],q[1]),ci=c%N,cj=c/N|0,r=
 for(let j=Math.max(0,cj-r);j<=Math.min(N-1,cj+r);j++)for(let i=Math.max(0,ci-r);i<=Math.min(N-1,ci+r);i++){const k=j*N+i,d=Math.hypot(i-ci,j-cj)*DX,f=d<R?Math.pow(sm(R,0,d),pw)*gain_:0;
 if(tool==1)h[k]+=f*.006;else if(tool==2)b[k]=Math.max(-1.1,b[k]-f*.01);else if(tool==3)b[k]=Math.min(1.1,b[k]+f*.01);else if(h[k]>.01)h[k]=Math.max(0,h[k]+Math.sin(T*14)*f*.01)}}
 document.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>{tool=+e.dataset.t;document.querySelectorAll('[data-t]').forEach(o=>o.setAttribute('aria-pressed',o==e));showBrush()});
-rs.onclick=()=>{reset();objs();placeFish()};
+rs.onclick=()=>{CS=null;reset();objs();placeFish()};
 function placeFish(){fs.forEach((f,i)=>[f.x,f.z]=wetSpot(-3.6+i*1.2,2.8+(i%3)*.7))}
 mp.onchange=()=>{MAP=+mp.value;rs.onclick()};
 function floats(dt){for(const o of fl){const k=cell(o.x,o.z),wetk=h[k]>.03;
@@ -401,7 +403,7 @@ let turn=Math.sin(T*.37)*.5;
 if(MAP==0||MAP==2||MAP==3){const rad=Math.hypot(o.x,o.z),want=Math.atan2(-o.x,-o.z)+Math.max(-1,Math.min(1,(rad-3.3)*.8));
 turn=Math.atan2(Math.sin(want-o.r),Math.cos(want-o.r))*1.2}
 if(depth(0)<.25||depth(.45)<.12||depth(-.45)<.12)turn=depth(.9)>depth(-.9)?2.4:-2.4;
-o.r+=Math.max(-2.4,Math.min(2.4,turn))*dt;const sp=C.bs*(depth(0)<.12?.25:1),e=Math.min(1,dt*3);
+turn=dodge(o)||turn;o.r+=Math.max(-2.4,Math.min(2.4,turn))*dt;const sp=C.bs*(depth(0)<.12?.25:1),e=Math.min(1,dt*3);
 o.vx+=(Math.cos(o.r)*sp-o.vx)*e;o.vz+=(-Math.sin(o.r)*sp-o.vz)*e}
 // mũi thuyền dồn nước: mỗi bước chuyển nước dưới thân lên trước mũi (giữ nguyên tổng lượng), sóng do mô phỏng tự sinh
 function wake(){if(!sailOn)return;for(const o of fl){if(o.t!=1)continue;const sp=Math.hypot(o.vx,o.vz);if(sp<.15||h[cell(o.x,o.z)]<.1)continue;
@@ -413,7 +415,25 @@ if(m>.02){up.push([k,m]);su+=m}if(l>.02){dn.push([k,l]);sd+=l}}
 if(!su||!sd)continue;let got=0;const A=.016*C.wk*Math.min(2,(sp/2.2)**2);
 for(const[k,l]of dn){const v=Math.min(h[k]*.2,A*l*su/sd);h[k]-=v;got+=v}
 for(const[k,m]of up)h[k]+=got*m/su}}
-const G=new Float32Array(20);
+const G=new Float32Array(20),RAD=[.1,.19,.15];
+function collide(){for(let i=0;i<fl.length;i++)for(let j=i+1;j<fl.length;j++){const A=fl[i],B=fl[j];let best=9,nx=0,nz=0;
+for(let u=0;u<=4;u++)for(let v=0;v<=4;v++){const a=i*4,b_=j*4,dx=G[b_]+(G[b_+2]-G[b_])*v/4-G[a]-(G[a+2]-G[a])*u/4,dz=G[b_+1]+(G[b_+3]-G[b_+1])*v/4-G[a+1]-(G[a+3]-G[a+1])*u/4,d=Math.hypot(dx,dz);if(d<best){best=d;nx=dx/(d||1);nz=dz/(d||1)}}
+const over=RAD[A.t]+RAD[B.t]-best;if(over<=0)continue;
+const wa=A.t==1?.2:B.t==1?.8:.5,wb=1-wa,rv=(B.vx-A.vx)*nx+(B.vz-A.vz)*nz;
+A.x-=nx*over*wa;A.z-=nz*over*wa;B.x+=nx*over*wb;B.z+=nz*over*wb;
+if(rv<0){A.vx+=nx*rv*1.4*wa;A.vz+=nz*rv*1.4*wa;B.vx-=nx*rv*1.4*wb;B.vz-=nz*rv*1.4*wb}}}
+// 2 lâu đài lún, nghiêng khi cát dưới chân bị đào; nước ngấm vào chân làm sụp dần
+let CS=null;
+function castleSim(dt){const x=(CASTLE[MAP][0]-.5)*S,z=(CASTLE[MAP][1]-.5)*S,at=(dx,dz)=>b[cell(x+dx,z+dz)],r=.6;
+const E_=at(r,0),W_=at(-r,0),Sz=at(0,r),Nz=at(0,-r),m=(at(0,0)*2+E_+W_+Sz+Nz)/6,tx=Math.atan((E_-W_)/1.2),tz=Math.atan((Nz-Sz)/1.2);
+if(!CS)CS={m,tx,tz,y:0,p:0,q:0,d:0};
+const k=Math.min(1,dt*1.5),low=Math.min(0,m-CS.m);
+CS.y+=(low-CS.y)*k;CS.p+=(tx-CS.tx-CS.p)*k;CS.q+=(tz-CS.tz-CS.q)*k;
+let wet=0;for(let i=0;i<12;i++){const a=i*.5236;if(h[cell(x+Math.cos(a)*.65,z+Math.sin(a)*.65)]>.015)wet++}
+CS.d=Math.min(1,CS.d+dt*(wet/12*.06+Math.max(0,-low-.08)*.25))}
+// 1 (tiếp) thuyền bẻ lái khi có vật phía trước
+function dodge(o){for(const q of fl){if(q==o)continue;const dx=q.x-o.x,dz=q.z-o.z,d=Math.hypot(dx,dz),f=dx*Math.cos(o.r)-dz*Math.sin(o.r),sd=-dx*Math.sin(o.r)-dz*Math.cos(o.r);
+if(d<1.6&&f>0&&Math.abs(sd)<.55)return sd>0?-2.4:2.4}return 0}
 let SK;const mixv=(a,c,t)=>a.map((v,i)=>v+(c[i]-v)*t);
 function sky(){const a=(C.tod-6)/12*Math.PI,el=Math.sin(a),day=sm(.08,.6,el),dusk=sm(-.25,.05,el)*(1-day),moon=el<0?a-Math.PI:a;
 const L=[-Math.cos(moon),Math.max(.3,.866*Math.sin(moon)),.35],n=Math.hypot(...L),pick=(N0,K,D)=>mixv(mixv(N0,K,dusk),D,day);
@@ -425,14 +445,14 @@ gl.uniform4f(p.u('U1'),C.sca,C.rf,C.rg,C.rp);gl.uniform4f(p.u('U2'),C.rs,C.so,C.
 let last=0,acc=0,ft=16,n=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||DT);last=now;acc+=dt*C.ts;amp=C.wv;PW+=dt*C.wsp*C.ts;PC+=dt*C.csp*C.ts;
 if(gain)gain.gain.value+=((C.snd?C.vol*(.35+.3*Math.max(0,Math.sin(T*1.8-1))+amp*2):0)-gain.gain.value)*.05;
-for(let s=0;acc>=DT&&s<8;s++){brush();wake();step();aerate();acc-=DT}if(acc>DT)acc=0;floats(dt);swim(dt*C.ts);
+for(let s=0;acc>=DT&&s<8;s++){brush();wake();step();aerate();acc-=DT}if(acc>DT)acc=0;floats(dt);collide();castleSim(dt*C.ts);swim(dt*C.ts);
 ft+=(dt*1000-ft)*.05;if(++n%90==0){if(ft>28&&scale>1)scale=Math.max(1,scale*.85);else if(ft<17.5&&scale<maxS)scale=Math.min(maxS,scale*1.08);document.getElementById('fps').textContent=Math.round(1000/ft)+' FPS'}
 for(let k=0;k<M;k++){px[k*4]=b[k];px[k*4+1]=h[k];px[k*4+2]=foam[k];px[k*4+3]=wet[k]}
 gl.activeTexture(33984);gl.texSubImage2D(3553,0,0,0,N,N,6408,5126,px);
 gl.activeTexture(33987);for(let k=0;k<M;k++){AEB[k*2]=aer[k];AEB[k*2+1]=res[k]}gl.texSubImage2D(3553,0,0,0,N,N,33319,5126,AEB);
 fl.forEach((o,i)=>{const l=o.t==0?.4:o.t==1?.22:.01,c=Math.cos(o.r)*l,s=-Math.sin(o.r)*l;G.set([o.x-c,o.z-s,o.x+c,o.z+s],i*4)});
 camera();lampAt(now);{const e=ptr||hv,q=tool&&e&&pick(e);BRU.set(q?[q[0],q[1],BS[tool].R,power()]:[0,0,0,1])}gl.viewport(0,0,cv.width,cv.height);if(C.dcy){C.tod=(C.tod+dt*C.dcy)%24;if(n%6==0)sync('tod')}sky();gl.clearColor(...SK.BG,1);gl.clear(16640);gl.enable(2929);
-use(obj);gl.bindVertexArray(castle.v);gl.uniform2f(obj.u('TL'),0,0);gl.uniform4f(obj.u('O'),(CASTLE[MAP][0]-.5)*S,.27,(CASTLE[MAP][1]-.5)*S,0);gl.drawArrays(4,0,castle.n);
+use(obj);gl.bindVertexArray(castle.v);gl.uniform2f(obj.u('TL'),CS?CS.p:0,CS?CS.q:0);gl.uniform1f(obj.u('SQ'),CS?CS.d:0);gl.uniform4f(obj.u('O'),(CASTLE[MAP][0]-.5)*S,.27+(CS?CS.y:0),(CASTLE[MAP][1]-.5)*S,0);gl.drawArrays(4,0,castle.n);gl.uniform1f(obj.u('SQ'),0);
 for(const o of fl){const m=M3[o.t];gl.uniform2f(obj.u('TL'),o.p,o.q);gl.bindVertexArray(m.v);gl.uniform4f(obj.u('O'),o.x,o.y-(o.t==1?.06:0),o.z,o.r);gl.drawArrays(4,0,m.n)}
 use(surf);gl.bindVertexArray(grid.v);gl.drawElements(4,id.length,5123,0);
 use(wall);gl.uniform1f(wall.u('W'),0);gl.bindVertexArray(walls[0].v);gl.drawArrays(4,0,walls[0].n);
