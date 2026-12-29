@@ -388,29 +388,38 @@ rs.onclick=()=>{CS=null;reset();objs();placeFish()};
 function placeFish(){fs.forEach((f,i)=>[f.x,f.z]=wetSpot(-3.6+i*1.2,2.8+(i%3)*.7))}
 mp.onchange=()=>{MAP=+mp.value;rs.onclick()};
 function floats(dt){for(const o of fl){const k=cell(o.x,o.z),wetk=h[k]>.03;
+if(o.t==2){o.hx??=o.x;o.hz??=o.z;o.vx+=(o.hx-o.x)*dt*3;o.vz+=(o.hz-o.z)*dt*3}
 const sailing=sailOn&&o.t==1&&h[k]>.1;if(sailing)steer(o,dt);
 else if(wetk){o.vx+=(u[k]-o.vx)*dt*2;o.vz+=(w[k]-o.vz)*dt*2}else{o.vx*=.85;o.vz*=.85}
 o.x=Math.max(-4.6,Math.min(4.6,o.x+o.vx*dt));o.z=Math.max(-4.6,Math.min(4.6,o.z+o.vz*dt));if(!sailing)o.r+=(o.vx-o.vz)*dt*.25;
 const l=o.t==0?.36:o.t==1?.28:.13,m=o.t==0?.09:.14,c=Math.cos(o.r),s=Math.sin(o.r),at=(dx,dz)=>{const n=cell(o.x+dx,o.z+dz);return b[n]+h[n]};
 const dp=(dx,dz)=>h[cell(o.x+dx,o.z+dz)],deep=Math.min(h[k],dp(c*l,-s*l),dp(-c*l,s*l));o.fw=(o.fw||0)+(sm(.045,.09,deep)-(o.fw||0))*Math.min(1,dt*6);
 const f=at(c*l,-s*l),r=at(-c*l,s*l),R=at(s*m,c*m),L2=at(-s*m,-c*m),y=(f+r+R+L2)/4+(wetk?.045:.08);
-o.vy=(o.vy+(y-o.y)*70*dt)*Math.exp(-7*dt);o.y+=o.vy*dt;const e=Math.min(1,dt*7);
-o.p+=(Math.max(-.35,Math.min(.35,Math.atan((f-r)/(2*l))))-o.p)*e;o.q+=(Math.max(-.35,Math.min(.35,Math.atan((L2-R)/(2*m))*(o.t==0?.3:1)))-o.q)*e}}
+const bt=o.t==1&&sailOn;const top=bt?Math.max(y,at(c*.45,-s*.45)+.04,at(c*.3,-s*.3)+.04)+.015:y;
+o.ty=bt&&o.ty!=null?o.ty+(top-o.ty)*Math.min(1,dt*(top>o.ty?7:2)):top;
+o.vy=(o.vy+(o.ty-o.y)*(bt?25:70)*dt)*Math.exp(-(bt?9:7)*dt);o.y+=o.vy*dt;const e=Math.min(1,dt*(bt?1.8:7)),lim=bt?.1:.35;
+o.p+=(Math.max(-lim,Math.min(lim,Math.atan((f-r)/(2*l))))+(bt?Math.min(.12,Math.hypot(o.vx,o.vz)*.05):0)-o.p)*e;o.q+=(Math.max(-lim,Math.min(lim,Math.atan((L2-R)/(2*m))*(o.t==0?.3:1)))-o.q)*e}}
 let sailOn=true;sl.onclick=()=>{sailOn=!sailOn;sl.setAttribute('aria-pressed',sailOn)};
 // lái thuyền: vòng quanh đảo (hoặc lang thang), thấy cạn hay gần thành bể thì quay ra
 function steer(o,dt){const depth=a=>{const x=o.x+Math.cos(o.r+a)*1.4,z=o.z-Math.sin(o.r+a)*1.4;return Math.abs(x)>4.3||Math.abs(z)>4.3?0:h[cell(x,z)]};
 let turn=Math.sin(T*.37)*.5;
 if(MAP==0||MAP==2||MAP==3){const rad=Math.hypot(o.x,o.z),want=Math.atan2(-o.x,-o.z)+Math.max(-1,Math.min(1,(rad-3.3)*.8));
 turn=Math.atan2(Math.sin(want-o.r),Math.cos(want-o.r))*1.2}
-if(depth(0)<.25||depth(.45)<.12||depth(-.45)<.12)turn=depth(.9)>depth(-.9)?2.4:-2.4;
-turn=dodge(o)||turn;o.r+=Math.max(-2.4,Math.min(2.4,turn))*dt;const sp=C.bs*(depth(0)<.12?.25:1),e=Math.min(1,dt*3);
+const shore=depth(0)<.25||depth(.45)<.12||depth(-.45)<.12,dg=dodge(o);
+o.hold=(o.hold||0)-dt;
+if(o.hold<=0&&(shore||dg)){o.side=shore?(depth(.9)>depth(-.9)?2.4:-2.4):dg;o.hold=.5}
+if(o.hold>0)turn=o.side;
+o.st=(o.st||0)+dt;o.esc=(o.esc||0)-dt;
+if(o.st>1){if(o.lx!=null&&Math.hypot(o.x-o.lx,o.z-o.lz)<C.bs*.3){o.esc=1.5;o.er=freeDir(o)}o.st=0;o.lx=o.x;o.lz=o.z}
+if(o.esc>0)turn=Math.atan2(Math.sin(o.er-o.r),Math.cos(o.er-o.r))*3;
+o.r+=Math.max(-2.4,Math.min(2.4,turn))*dt;const sp=C.bs*(depth(0)<.12?.25:1),e=Math.min(1,dt*3);
 o.vx+=(Math.cos(o.r)*sp-o.vx)*e;o.vz+=(-Math.sin(o.r)*sp-o.vz)*e}
 // mũi thuyền dồn nước: mỗi bước chuyển nước dưới thân lên trước mũi (giữ nguyên tổng lượng), sóng do mô phỏng tự sinh
 function wake(){if(!sailOn)return;for(const o of fl){if(o.t!=1)continue;const sp=Math.hypot(o.vx,o.vz);if(sp<.15||h[cell(o.x,o.z)]<.1)continue;
 const c=Math.cos(o.r),s=-Math.sin(o.r),n=cell(o.x,o.z),ci=n%N,cj=n/N|0,r=Math.ceil(.7/DX),up=[],dn=[];let su=0,sd=0;
 for(let j=Math.max(0,cj-r);j<=Math.min(N-1,cj+r);j++)for(let i=Math.max(0,ci-r);i<=Math.min(N-1,ci+r);i++){const k=j*N+i,dx=(i+.5)/(N-1)*S-S/2-o.x,dz=(j+.5)/(N-1)*S-S/2-o.z,a=dx*c+dz*s,q=dz*c-dx*s;
 if(h[k]<.05)continue;
-const m=Math.exp(-((a-.42)**2/.018+q*q/.025)),l=Math.exp(-(a*a/.04+q*q/.014));
+const m=Math.exp(-((a-.68)**2/.018+q*q/.025)),l=Math.exp(-(a*a/.04+q*q/.014));
 if(m>.02){up.push([k,m]);su+=m}if(l>.02){dn.push([k,l]);sd+=l}}
 if(!su||!sd)continue;let got=0;const A=.016*C.wk*Math.min(2,(sp/2.2)**2);
 for(const[k,l]of dn){const v=Math.min(h[k]*.2,A*l*su/sd);h[k]-=v;got+=v}
@@ -419,7 +428,7 @@ const G=new Float32Array(20),RAD=[.1,.19,.15];
 function collide(){for(let i=0;i<fl.length;i++)for(let j=i+1;j<fl.length;j++){const A=fl[i],B=fl[j];let best=9,nx=0,nz=0;
 for(let u=0;u<=4;u++)for(let v=0;v<=4;v++){const a=i*4,b_=j*4,dx=G[b_]+(G[b_+2]-G[b_])*v/4-G[a]-(G[a+2]-G[a])*u/4,dz=G[b_+1]+(G[b_+3]-G[b_+1])*v/4-G[a+1]-(G[a+3]-G[a+1])*u/4,d=Math.hypot(dx,dz);if(d<best){best=d;nx=dx/(d||1);nz=dz/(d||1)}}
 const over=RAD[A.t]+RAD[B.t]-best;if(over<=0)continue;
-const wa=A.t==1?.2:B.t==1?.8:.5,wb=1-wa,rv=(B.vx-A.vx)*nx+(B.vz-A.vz)*nz;
+const wa=A.t==1?.05:B.t==1?.95:.5,wb=1-wa,rv=(B.vx-A.vx)*nx+(B.vz-A.vz)*nz;
 A.x-=nx*over*wa;A.z-=nz*over*wa;B.x+=nx*over*wb;B.z+=nz*over*wb;
 if(rv<0){A.vx+=nx*rv*1.4*wa;A.vz+=nz*rv*1.4*wa;B.vx-=nx*rv*1.4*wb;B.vz-=nz*rv*1.4*wb}}}
 // 2 lâu đài lún, nghiêng khi cát dưới chân bị đào; nước ngấm vào chân làm sụp dần
@@ -432,6 +441,9 @@ CS.y+=(low-CS.y)*k;CS.p+=(tx-CS.tx-CS.p)*k;CS.q+=(tz-CS.tz-CS.q)*k;
 let wet=0;for(let i=0;i<12;i++){const a=i*.5236;if(h[cell(x+Math.cos(a)*.65,z+Math.sin(a)*.65)]>.015)wet++}
 CS.d=Math.min(1,CS.d+dt*(wet/12*.06+Math.max(0,-low-.08)*.25))}
 // 1 (tiếp) thuyền bẻ lái khi có vật phía trước
+// hướng thoáng nhất: đi được xa nhất mà không gặp cạn, thành bể hay vật nổi
+function freeDir(o){let best=o.r+Math.PI,far=-1;for(let i=0;i<16;i++){const a=i*Math.PI/8;let d=.3;for(;d<3.5;d+=.3){const x=o.x+Math.cos(a)*d,z=o.z-Math.sin(a)*d;
+if(Math.abs(x)>4.4||Math.abs(z)>4.4||h[cell(x,z)]<.18||fl.some(q=>q!=o&&Math.hypot(q.x-x,q.z-z)<.5))break}if(d>far){far=d;best=a}}return best}
 function dodge(o){for(const q of fl){if(q==o)continue;const dx=q.x-o.x,dz=q.z-o.z,d=Math.hypot(dx,dz),f=dx*Math.cos(o.r)-dz*Math.sin(o.r),sd=-dx*Math.sin(o.r)-dz*Math.cos(o.r);
 if(d<1.6&&f>0&&Math.abs(sd)<.55)return sd>0?-2.4:2.4}return 0}
 let SK;const mixv=(a,c,t)=>a.map((v,i)=>v+(c[i]-v)*t);
