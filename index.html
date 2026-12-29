@@ -132,6 +132,8 @@ g+=d*cos(ph)*en*.075*(1.-smoothstep(1.,2.6,fwidth(ph)));}return g*sqrt(WD.z/5.);
 float net(vec2 u,float s,float bl){s*=U4.z;
 float a=texture(CT,u*s+TC*vec2(.022,.031),bl).r,b=texture(CT,u*s*1.37-TC*vec2(.029,.018)+.37,bl).r;
 return a*.6+b*.3+a*b*1.3;}
+// bóng vật nổi: wp là điểm đã chiếu ngược theo tia nắng lên mặt nước
+float oshade(vec2 wp){float m=1.;for(int i=0;i<5;i++)m*=smoothstep(.07,.13,seg(wp,G[i])-(i>=3?.07:-.02));return(1.-m)*SV;}
 vec3 caus(vec2 p,float z){float e=2./N;
 vec4 c=data(p),l=data(p-vec2(e,0)),r=data(p+vec2(e,0)),f=data(p-vec2(0,e)),k=data(p+vec2(0,e));
 float m=step(.03,min(min(l.g,r.g),min(f.g,k.g)));
@@ -165,7 +167,7 @@ vec3 R=refract(-V,n,.75);vec2 p=q+R.xz/max(-R.y,.3)*H*U1.y*.5;
 vec4 fd=data(p);float z=max(fd.g,H*.35);
 vec3 fl=sand(p,1.)*1.2*caus(p,z);vec2 wp=(p-.5)*10.;
 fl*=1.-SV*U5.z*rings(wp+sunOff()*(z+.03)).x*U4.y*smoothstep(.02,.08,z);
-vec2 sp=wp+sunOff()*(z+.03);for(int i=0;i<5;i++)fl*=mix(mix(vec3(1),vec3(.2,.32,.48),SV),vec3(1),smoothstep(.07,.13,seg(sp,G[i])-(i>=3?.07:-.02)));
+vec2 sp=wp+sunOff()*(z+.03);fl*=mix(vec3(1),vec3(.2,.32,.48),oshade(sp));
 float th=z/max(V.y,.45);
 vec3 wc=fl*exp(-th*AB)+SC*LM*(1.-exp(-th*U1.x*5.15));
 float sea=step(.18,distance(q,vec2(.38,.25))),el=d.r+d.g;
@@ -202,6 +204,7 @@ vec2 uv=p.xz/10.+.5;float z=data(uv).g;
 vec3 tint=clamp(SSC/vec3(.039,.369,.62),0.,2.5)*U3.x;
 vec3 deep=mix(vec3(.02,.36,.56),vec3(.2,.72,.8),smoothstep(.2,1.,f))*tint;
 vec3 bed=vec3(.74,.62,.42)*(.86+.28*texture(Q,uv*5.).r)*caus(uv,z*.45)*1.15;
+bed*=mix(vec3(1),vec3(.2,.32,.48),oshade(p.xz+sunOff()*(z+.03))*smoothstep(.02,.08,z));
 float th=t*(1.6-U2.z);
 vec3 see=bed*exp(-(th+z*.6+.25)*SAB*.38);
 c=mix(deep,see,hit*exp(-th*U2.w*.55)*(1.-.55*f*f));c+=deep*.18;
@@ -211,6 +214,10 @@ su+=.12*sin(su*2.1+TC*1.3+dn*1.5);
 float n1=texture(Q,vec2(su*.13+TC*.035,TC*.021),2.).r,n2=texture(Q,vec2(su*.29-TC*.05,.37+TC*.033),1.).r;
 float ray=smoothstep(.46,.7,n1*.55+n2*.45)*(1.-.65*smoothstep(0.,.85,dn))*smoothstep(0.,.05,dn);
 c+=vec3(.5,.8,.85)*U3.y*1.2*ray*U3.x*SUN/(vec3(.62,.56,.46)*max(LM,vec3(.2)));
+float len=hit>.5?min(t,2.4):2.4,ds=len/24.,vs=0.;
+for(int i=0;i<24;i++){vec3 q=X+rd*ds*(float(i)+.5);vec4 qd=data(q.xz/10.+.5);float qz=qd.r+qd.g-q.y;
+if(qd.g>.002&&qz>0.)vs+=oshade(q.xz+sunOff()*qz)*smoothstep(0.,.03,qz)*exp(-ds*float(i)*.5);}
+c*=mix(vec3(1),vec3(.34,.46,.62),clamp(vs*ds*2.8,0.,.85));
 c=mix(c,vec3(.72,.89,.91),milk(X.xz/10.+.5)*smoothstep(.35,1.,f)*.7);
 c+=vec3(.06,.45,.38)*smoothstep(.006,.035,y)*f*f*U5.y;
 float top=smoothstep(1.-lw*2.5,1.-lw,f)*step(.01,d/max(f,.01));c=mix(c,vec3(.8,.97,1),top);}
